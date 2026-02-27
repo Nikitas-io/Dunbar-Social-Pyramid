@@ -5,99 +5,220 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dunbar's Social Layers: Mapping Human Social Circles</title>
     <style>
-        /* Base page styling */
-        * { -webkit-tap-highlight-color: transparent; }
+        /* =========================================
+           1. GLOBAL RESET & BASE STYLES
+           ========================================= */
+        
+        /* Apply to all elements: Removes the default mobile browser "blue flash" when tapping interactive elements */
+        * { 
+            -webkit-tap-highlight-color: transparent; 
+        }
 
+        /* Center everything vertically and horizontally, set a soft background color, and define standard typography */
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            margin: 0; padding: 0;
-            background-color: #f0f8ff; 
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            min-height: 100vh; color: #333; 
+            margin: 0; 
+            padding: 0;
+            background-color: #f0f8ff; /* Soft pale blue background to contrast the white card */
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            min-height: 100vh; /* Ensures the body fills the entire screen height */
+            color: #333; /* Standard dark grey for better reading contrast than pure black */
         }
 
+        /* =========================================
+           2. LAYOUT CONTAINERS
+           ========================================= */
+
+        /* The main white card holding the text and the pyramid */
         #container {
-            width: 90%; max-width: 800px;
+            width: 90%; 
+            max-width: 800px; /* Prevents the card from stretching too wide on large desktop screens */
             background-color: white;
-            padding: 60px 40px 40px 40px; 
-            border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-            text-align: center; display: flex; flex-direction: column; align-items: center;
+            padding: 60px 40px 40px 40px; /* Extra padding on top to give the tooltip room to float */
+            border-radius: 15px; /* Soft rounded corners for a modern feel */
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); /* Subtle drop shadow for depth */
+            text-align: center; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center;
         }
 
+        /* Typography styling for the header block */
         .title-block { margin-bottom: 40px; width: 100%; }
-        .title-block h1 { font-size: 2.5rem; margin-bottom: 10px; color: #5a9d76; }
+        .title-block h1 { font-size: 2.5rem; margin-bottom: 10px; color: #5a9d76; } /* Color matched to the pyramid theme */
         .title-block p { font-size: 1.1rem; color: #666; line-height: 1.6; }
 
+        /* The grid container holding the individual pyramid slices */
         #pyramid-container {
-            display: grid; grid-template-rows: repeat(6, 1fr);
-            width: 80vw; max-width: 500px; aspect-ratio: 1.1 / 1; 
-            position: relative; margin-bottom: 20px; 
+            display: grid; 
+            grid-template-rows: repeat(6, 1fr); /* Splits the container into 6 equally tall horizontal rows */
+            width: 80vw; /* Scales responsively with the screen width */
+            max-width: 500px; /* Caps the maximum width */
+            aspect-ratio: 1.1 / 1; /* Forces the container to maintain a slight rectangular shape, preventing distortion */
+            position: relative; /* Acts as the anchor point for the absolutely positioned tooltip */
+            margin-bottom: 20px; 
         }
 
+        /* =========================================
+           3. PYRAMID LAYERS & HIT AREA LOGIC
+           ========================================= */
+
+        /* The invisible rectangular wrapper for each layer. */
         .pyramid-layer {
-            position: relative; display: flex; align-items: center; justify-content: center;
-            overflow: visible; z-index: 1; pointer-events: none; 
-            transform-origin: center center;
-            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            overflow: visible; /* CRITICAL: Allows the tooltip to break out of the layer's bounding box */
+            z-index: 1; 
+            
+            /* CRITICAL: This disables hover/click interactions on the entire invisible rectangle, 
+               solving the "dead zone" corner overlap issue. */
+            pointer-events: none; 
+            
+            transform-origin: center center; /* Ensures that when the layer scales on hover, it grows from its middle */
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); /* Smooth scaling animation curve */
         }
 
+        /* The actual colored shape drawn inside the rectangular wrapper using a pseudo-element. */
         .pyramid-layer::before {
-            content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            content: ""; 
+            position: absolute; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%;
+            z-index: -1; /* Pushes the color behind the text */
+            filter: brightness(1); /* Base brightness for hover interactions */
+            
+            /* CRITICAL: Re-enables interactions ONLY on the exact pixels painted by the clip-path. */
+            pointer-events: auto; 
+            cursor: pointer; /* Shows the hand icon only when over the color */
+            
             transition: filter 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); 
-            z-index: -1; filter: brightness(1);
-            pointer-events: auto; cursor: pointer;
         }
 
-        /* --- High-Contrast Monochromatic Green Palette --- */
-        .layer-1::before { background-color: #d3eedd; clip-path: polygon(0% 0%, 100% 0%, 91.7% 100%, 8.3% 100%); } /* Lightest */
+        /* --- High-Contrast Monochromatic Green Palette & Sharp Geometric Masks --- */
+        /* Clip-path cuts the rectangular ::before element into a precise polygon using X,Y percentages */
+        .layer-1::before { background-color: #d3eedd; clip-path: polygon(0% 0%, 100% 0%, 91.7% 100%, 8.3% 100%); } 
         .layer-2::before { background-color: #b5dfc6; clip-path: polygon(8.3% 0%, 91.7% 0%, 83.3% 100%, 16.7% 100%); }
         .layer-3::before { background-color: #96d0ae; clip-path: polygon(16.7% 0%, 83.3% 0%, 75% 100%, 25% 100%); }
-        .layer-4::before { background-color: #78bf96; clip-path: polygon(25% 0%, 75% 0%, 66.7% 100%, 33.3% 100%); } /* Target Base */
+        .layer-4::before { background-color: #78bf96; clip-path: polygon(25% 0%, 75% 0%, 66.7% 100%, 33.3% 100%); } 
         .layer-5::before { background-color: #65b285; clip-path: polygon(33.3% 0%, 66.7% 0%, 58.3% 100%, 41.7% 100%); }
-        .layer-6::before { background-color: #52a473; clip-path: polygon(41.7% 0%, 58.3% 0%, 50% 100%); } /* Darkest, yet readable */
+        .layer-6::before { background-color: #52a473; clip-path: polygon(41.7% 0%, 58.3% 0%, 50% 100%); }
 
+        /* Styling for the text that sits inside the layer */
         .layer-text {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            width: 100%; height: 100%; color: #111; position: relative; 
+            width: 100%; height: 100%; 
+            color: #111; /* High contrast black for readability against the green */
+            position: relative; 
         }
-        
         .layer-number { font-size: 1.5rem; font-weight: bold; display: block; }
         .layer-label { font-size: 0.95rem; display: block; margin-top: 3px; }
 
-        /* --- GPU Accelerated Tooltip --- */
+        /* =========================================
+           4. GLOBAL TOOLTIP (GPU ACCELERATED)
+           ========================================= */
+        
         #global-tooltip {
-            position: absolute; left: 50%; top: 0; 
-            transform: translate(-50%, calc(0px - 100% - 8px)); 
-            width: 320px; max-width: 90vw; 
-            background-color: #222; color: white; padding: 14px 20px;
-            box-sizing: border-box; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.25);
-            z-index: 20; pointer-events: none; opacity: 0; visibility: hidden;
+            position: absolute; 
+            left: 50%; /* Centers the tooltip horizontally relative to the pyramid */
+            top: 0; 
             
+            /* The Y-translation is overridden by JS, but this baseline pulls it up by 100% of its own height 
+               plus 8px to make room for the triangle arrow */
+            transform: translate(-50%, calc(0px - 100% - 8px)); 
+            
+            width: 320px; 
+            max-width: 90vw; /* Prevents overflow on tiny mobile screens */
+            background-color: #222; 
+            color: white; 
+            padding: 14px 20px;
+            box-sizing: border-box; 
+            border-radius: 8px; 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+            
+            z-index: 20; /* Ensures it sits above all layers */
+            pointer-events: none; /* Crucial: Allows the mouse to pass through the tooltip to the layers beneath */
+            
+            opacity: 0; 
+            visibility: hidden;
+            
+            /* Animates hardware-accelerated 'transform' instead of CPU-heavy 'top'/'left' properties */
             transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), 
-                        opacity 0.2s ease, visibility 0.2s ease;
+                        opacity 0.2s ease, 
+                        visibility 0.2s ease;
         }
 
-        #global-tooltip.is-visible { opacity: 1; visibility: visible; }
+        /* Class toggled by JavaScript to show/hide the tooltip */
+        #global-tooltip.is-visible { 
+            opacity: 1; 
+            visibility: visible; 
+        }
 
+        /* The pointy dialog arrow at the bottom of the tooltip */
         #global-tooltip::after {
-            content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
-            border-width: 8px; border-style: solid; border-color: #222 transparent transparent transparent; 
+            content: ''; 
+            position: absolute; 
+            top: 100%; /* Positions it directly below the tooltip box */
+            left: 50%; 
+            transform: translateX(-50%);
+            border-width: 8px; 
+            border-style: solid; 
+            border-color: #222 transparent transparent transparent; /* Creates a downward-pointing triangle */
         }
 
-        #tooltip-content { position: relative; width: 100%; overflow: hidden; }
+        /* Wrapper that hides text overflow when the tooltip height is animating */
+        #tooltip-content { 
+            position: relative; 
+            width: 100%; 
+            overflow: hidden; 
+        }
 
+        /* --- Double Buffer Text System for zero-delay crossfades --- */
         .tooltip-buffer {
-            width: 100%; font-size: 0.95rem; line-height: 1.5; text-align: center;
-            transition: opacity 0.2s ease-in-out;
+            width: 100%; 
+            font-size: 0.95rem; 
+            line-height: 1.5; 
+            text-align: center;
+            transition: opacity 0.2s ease-in-out; /* Controls the text fade speed */
         }
-        .active-buffer { position: relative; opacity: 1; }
-        .inactive-buffer { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
+        
+        /* The buffer currently showing text */
+        .active-buffer { 
+            position: relative; 
+            opacity: 1; 
+        }
+        
+        /* The buffer hidden behind the active one, waiting for new text */
+        .inactive-buffer { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            opacity: 0; 
+            pointer-events: none; 
+        }
 
-        /* --- Progressive Scale Interactions --- */
+        /* =========================================
+           5. INTERACTIVE HOVER STATES
+           ========================================= */
+
+        /* Dim ALL layers slightly when the user hovers anywhere in the pyramid container */
         #pyramid-container:hover .pyramid-layer { filter: brightness(0.95); }
+        
+        /* Elevate the z-index of the SPECIFIC layer being hovered so it overlaps neighbors */
         .pyramid-layer:hover { z-index: 10; }
+        
+        /* Brighten the SPECIFIC color shape being hovered to make it pop */
         .pyramid-layer:hover::before { filter: brightness(1.05) !important; }
 
+        /* Progressive Scale Math:
+           Because layer 1 is very wide and layer 6 is very narrow, applying the same scale (e.g., 1.05) 
+           would result in the top layer growing by many pixels and the bottom growing by very few.
+           These mathematically balanced scales ensure each layer expands by roughly the same physical amount.
+        */
         .layer-1:hover { transform: scale(1.02); }
         .layer-2:hover { transform: scale(1.03); }
         .layer-3:hover { transform: scale(1.04); }
@@ -105,10 +226,16 @@
         .layer-5:hover { transform: scale(1.09); }
         .layer-6:hover { transform: scale(1.14); }
 
+        /* =========================================
+           6. RESPONSIVE DESIGN (MOBILE FIXES)
+           ========================================= */
         @media (max-width: 600px) {
-            .layer-number { font-size: 1.2rem; } .layer-label { font-size: 0.8rem; }
-            .tooltip-buffer { font-size: 0.85rem; } #global-tooltip { width: 280px; } 
+            .layer-number { font-size: 1.2rem; } 
+            .layer-label { font-size: 0.8rem; }
+            .tooltip-buffer { font-size: 0.85rem; } 
+            #global-tooltip { width: 280px; } 
         }
+        
         footer { margin-top: 30px; font-size: 0.85rem; color: #888; width: 100%; }
     </style>
 </head>
@@ -137,7 +264,7 @@
                 <div class="layer-text"><span class="layer-number">15</span><span class="layer-label">Sympathy Group</span></div>
             </div>
             <div class="pyramid-layer layer-6" data-scale="1.14" data-tooltip="Your closest confidants; the key emotional and practical inner circle.">
-                <div class="layer-text"><span class="layer-number">5</span><span class="layer-label">Support Circle</span></div>
+                <div class="layer-text"><span class="layer-number">5</span><span class="layer-label">Support Clique</span></div>
             </div>
 
             <div id="global-tooltip">
@@ -155,62 +282,90 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            // Cache DOM elements to prevent querying the DOM on every interaction (improves performance)
             const layers = document.querySelectorAll('.pyramid-layer');
             const tooltip = document.getElementById('global-tooltip');
             const content = document.getElementById('tooltip-content');
             const bufferA = document.getElementById('buffer-a');
             const bufferB = document.getElementById('buffer-b');
+            const pyramidContainer = document.getElementById('pyramid-container');
             
+            // State trackers
             let isA_Active = true;
             let heightResetTimeout;
 
+            // Utility function to cleanly hide the tooltip
             const hideTooltip = () => {
                 tooltip.classList.remove('is-visible');
+                // Removing this attribute allows the animation to re-trigger if the user leaves and immediately re-enters the same layer
                 content.removeAttribute('data-current-text'); 
             };
 
+            // Attach core interaction logic to every layer
             layers.forEach(layer => {
                 layer.addEventListener('mouseenter', function() {
-                    tooltip.classList.add('is-visible');
+                    tooltip.classList.add('is-visible'); // Trigger CSS fade-in
 
+                    // --- 1. Position Calculation ---
+                    // Fetch the scale multiplier assigned to this layer in HTML
                     const scaleFactor = parseFloat(this.getAttribute('data-scale')) || 1;
+                    
+                    // Because CSS 'transform: scale()' expands out from the center, the top edge actually shifts higher.
+                    // We calculate exactly how many pixels it shifted up so the arrow remains perfectly pinned to the edge.
                     const topDisplacement = (this.offsetHeight * (scaleFactor - 1)) / 2;
                     const targetTop = this.offsetTop - topDisplacement;
                     
+                    // Inject the calculated target position into the CSS transform
                     tooltip.style.transform = `translate(-50%, calc(${targetTop}px - 100% - 8px))`; 
 
+                    // --- 2. Text Swap Guard ---
                     const newText = this.getAttribute('data-tooltip');
+                    
+                    // Prevent running the height animation if we are just moving the mouse around inside the same layer
                     if (content.getAttribute('data-current-text') === newText) return;
                     content.setAttribute('data-current-text', newText);
 
+                    // Determine which buffer is showing and which is hidden
                     const activeBuffer = isA_Active ? bufferA : bufferB;
                     const nextBuffer = isA_Active ? bufferB : bufferA;
 
+                    // If it's the very first hover of the session, just inject text without animating height
                     if (!activeBuffer.textContent) {
                         activeBuffer.textContent = newText;
                         return;
                     }
                     
+                    // --- 3. Dynamic Height Crossfade Logic ---
+                    
+                    // Step A: Lock the current height into a hard pixel value before doing anything
                     const oldHeight = content.offsetHeight;
                     content.style.transition = 'none';
                     content.style.height = oldHeight + 'px';
 
+                    // Step B: Inject the new text into the invisible buffer
                     nextBuffer.textContent = newText;
 
+                    // Step C: Swap CSS classes. The old text fades out, the new text fades in
                     activeBuffer.classList.replace('active-buffer', 'inactive-buffer');
                     nextBuffer.classList.replace('inactive-buffer', 'active-buffer');
 
+                    // Step D: Temporarily unlock the height to measure what the new text requires
                     content.style.height = 'auto';
                     const newHeight = content.offsetHeight;
 
+                    // Step E: Snap back to the old height and force a browser reflow to register it
                     content.style.height = oldHeight + 'px';
                     void content.offsetHeight; 
 
+                    // Step F: Execute the CSS height transition
                     content.style.transition = 'height 0.2s ease-in-out';
                     content.style.height = newHeight + 'px';
 
+                    // Toggle the state flag for the next interaction
                     isA_Active = !isA_Active;
 
+                    // Step G: Cleanup. Once the 200ms animation is done, remove the hard pixel height 
+                    // so the tooltip can respond to screen resizing naturally
                     clearTimeout(heightResetTimeout);
                     heightResetTimeout = setTimeout(() => {
                         content.style.height = 'auto';
@@ -218,10 +373,19 @@
                 });
             });
 
-            document.addEventListener('pointerdown', (e) => {
+            // --- Optimized Dead Zone Logic ---
+            // Instead of listening to mouse movements across the entire document, we scope it strictly to the container.
+            
+            // 1. Hide tooltip if mouse moves over the transparent dead zones within the grid
+            pyramidContainer.addEventListener('pointermove', (e) => {
                 if (!e.target.closest('.pyramid-layer')) { hideTooltip(); }
             });
-            document.addEventListener('pointermove', (e) => {
+
+            // 2. Hide tooltip if mouse completely leaves the grid boundaries
+            pyramidContainer.addEventListener('mouseleave', hideTooltip);
+
+            // 3. Keep global listener for mobile taps outside the widget
+            document.addEventListener('pointerdown', (e) => {
                 if (!e.target.closest('.pyramid-layer')) { hideTooltip(); }
             });
         });
