@@ -6,30 +6,22 @@
     <title>Dunbar's Social Layers: Mapping Human Social Circles</title>
     <style>
         /* Base page styling */
+        * { -webkit-tap-highlight-color: transparent; }
+
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            margin: 0;
-            padding: 0;
+            margin: 0; padding: 0;
             background-color: #f0f8ff; 
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            color: #333; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 100vh; color: #333; 
         }
 
         #container {
-            width: 90%;
-            max-width: 800px;
+            width: 90%; max-width: 800px;
             background-color: white;
             padding: 60px 40px 40px 40px; 
-            border-radius: 15px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+            border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center; display: flex; flex-direction: column; align-items: center;
         }
 
         .title-block { margin-bottom: 40px; width: 100%; }
@@ -37,34 +29,26 @@
         .title-block p { font-size: 1.1rem; color: #666; line-height: 1.6; }
 
         #pyramid-container {
-            display: grid;
-            grid-template-rows: repeat(6, 1fr);
-            width: 80vw; 
-            max-width: 500px;
-            aspect-ratio: 1.1 / 1; 
-            position: relative;
-            margin-bottom: 20px;
-            cursor: pointer;
+            display: grid; grid-template-rows: repeat(6, 1fr);
+            width: 80vw; max-width: 500px; aspect-ratio: 1.1 / 1; 
+            position: relative; margin-bottom: 20px; 
         }
 
         .pyramid-layer {
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: visible; 
-            transition: all 0.3s ease;
-            z-index: 1; 
+            position: relative; display: flex; align-items: center; justify-content: center;
+            overflow: visible; z-index: 1; pointer-events: none; 
+            transform-origin: center center;
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
 
         .pyramid-layer::before {
-            content: "";
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            transition: filter 0.3s ease;
+            content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            transition: filter 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); 
             z-index: -1; filter: brightness(1);
+            pointer-events: auto; cursor: pointer;
         }
 
+        /* --- Pure CSS Sharp Geometry --- */
         .layer-1::before { background-color: #1e88a8; clip-path: polygon(0% 0%, 100% 0%, 91.7% 100%, 8.3% 100%); }
         .layer-2::before { background-color: #4c9fba; clip-path: polygon(8.3% 0%, 91.7% 0%, 83.3% 100%, 16.7% 100%); }
         .layer-3::before { background-color: #6bb7cf; clip-path: polygon(16.7% 0%, 83.3% 0%, 75% 100%, 25% 100%); }
@@ -73,80 +57,59 @@
         .layer-6::before { background-color: #cbefee; clip-path: polygon(41.7% 0%, 58.3% 0%, 50% 100%); }
 
         .layer-text {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            width: 100%; height: 100%;
-            color: #111; position: relative;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            width: 100%; height: 100%; color: #111; position: relative;
         }
         .layer-1 .layer-text { color: white; }
         .layer-number { font-size: 1.5rem; font-weight: bold; display: block; }
         .layer-label { font-size: 0.95rem; display: block; margin-top: 3px; }
 
-        /* --- Global Tooltip Styling --- */
+        /* --- GPU Accelerated Tooltip --- */
         #global-tooltip {
-            position: absolute;
-            left: 50%;
-            top: 0; 
-            transform: translate(-50%, calc(-100% - 8px)); 
-            width: 320px; 
-            max-width: 90vw; 
-            background-color: #222; 
-            color: white; 
-            padding: 14px 20px;
-            box-sizing: border-box;
-            border-radius: 8px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
-            z-index: 20; 
-            pointer-events: none; 
-            opacity: 0;
-            visibility: hidden;
+            position: absolute; left: 50%; top: 0; 
+            transform: translate(-50%, calc(0px - 100% - 8px)); 
+            width: 320px; max-width: 90vw; 
+            background-color: #222; color: white; padding: 14px 20px;
+            box-sizing: border-box; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+            z-index: 20; pointer-events: none; opacity: 0; visibility: hidden;
             
-            /* Notice we removed the height transition from the tooltip itself */
-            transition: top 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), 
-                        opacity 0.2s ease, 
-                        visibility 0.2s ease;
+            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), 
+                        opacity 0.2s ease, visibility 0.2s ease;
         }
 
-        #pyramid-container:hover #global-tooltip {
-            opacity: 1;
-            visibility: visible;
-        }
+        #global-tooltip.is-visible { opacity: 1; visibility: visible; }
 
         #global-tooltip::after {
-            content: '';
-            position: absolute;
-            top: 100%; left: 50%; transform: translateX(-50%);
-            border-width: 8px; border-style: solid;
-            border-color: #222 transparent transparent transparent; 
+            content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            border-width: 8px; border-style: solid; border-color: #222 transparent transparent transparent; 
         }
 
-        /* --- The specific wrapper that animates height --- */
-        #tooltip-content {
-            position: relative;
-            width: 100%;
-            overflow: hidden; /* Crucial: Clips the text perfectly while shrinking */
-        }
+        #tooltip-content { position: relative; width: 100%; overflow: hidden; }
 
-        /* Standardize injected text divs */
-        #tooltip-content > div {
-            width: 100%;
-            font-size: 0.95rem;
-            line-height: 1.5;
-            text-align: center;
+        .tooltip-buffer {
+            width: 100%; font-size: 0.95rem; line-height: 1.5; text-align: center;
+            transition: opacity 0.2s ease-in-out;
         }
+        .active-buffer { position: relative; opacity: 1; }
+        .inactive-buffer { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
 
+        /* --- Progressive Scale Interactions --- */
         #pyramid-container:hover .pyramid-layer { filter: brightness(0.95); }
-        .pyramid-layer:hover { filter: brightness(1.05) !important; z-index: 10; }
+        .pyramid-layer:hover { z-index: 10; }
+        .pyramid-layer:hover::before { filter: brightness(1.05) !important; }
+
+        /* Balanced to ensure each layer expands by roughly the same amount of absolute pixels */
+        .layer-1:hover { transform: scale(1.02); }
+        .layer-2:hover { transform: scale(1.03); }
+        .layer-3:hover { transform: scale(1.04); }
+        .layer-4:hover { transform: scale(1.06); }
+        .layer-5:hover { transform: scale(1.09); }
+        .layer-6:hover { transform: scale(1.14); }
 
         @media (max-width: 600px) {
-            .layer-number { font-size: 1.2rem; }
-            .layer-label { font-size: 0.8rem; }
-            #tooltip-content > div { font-size: 0.85rem; }
-            #global-tooltip { width: 280px; } 
+            .layer-number { font-size: 1.2rem; } .layer-label { font-size: 0.8rem; }
+            .tooltip-buffer { font-size: 0.85rem; } #global-tooltip { width: 280px; } 
         }
-
         footer { margin-top: 30px; font-size: 0.85rem; color: #888; width: 100%; }
     </style>
 </head>
@@ -159,27 +122,30 @@
         </div>
 
         <div id="pyramid-container">
-            <div class="pyramid-layer layer-1" data-tooltip="People you can name or place, like broad professional acquaintances and online followers.">
+            <div class="pyramid-layer layer-1" data-scale="1.02" data-tooltip="People you can name or place, like broad professional acquaintances and online followers.">
                 <div class="layer-text"><span class="layer-number">1500</span><span class="layer-label">Recognisable</span></div>
             </div>
-            <div class="pyramid-layer layer-2" data-tooltip="Casual contacts, business relationships, neighbors, and regular people you greet.">
+            <div class="pyramid-layer layer-2" data-scale="1.03" data-tooltip="Casual contacts, business relationships, neighbors, and regular people you greet.">
                 <div class="layer-text"><span class="layer-number">500</span><span class="layer-label">Acquaintances</span></div>
             </div>
-            <div class="pyramid-layer layer-3" data-tooltip="A limit of meaningful, bidirectional social relationships. People you know personally and interact with.">
+            <div class="pyramid-layer layer-3" data-scale="1.04" data-tooltip="A limit of meaningful, bidirectional social relationships. People you know personally and interact with.">
                 <div class="layer-text"><span class="layer-number">150</span><span class="layer-label">Personal Network</span></div>
             </div>
-            <div class="pyramid-layer layer-4" data-tooltip="People you trust, interact with frequently, and would share personal news with.">
+            <div class="pyramid-layer layer-4" data-scale="1.06" data-tooltip="People you trust, interact with frequently, and would share personal news with.">
                 <div class="layer-text"><span class="layer-number">50</span><span class="layer-label">Close Network</span></div>
             </div>
-            <div class="pyramid-layer layer-5" data-tooltip="A smaller group providing significant emotional support, likely sharing life milestones.">
+            <div class="pyramid-layer layer-5" data-scale="1.09" data-tooltip="A smaller group providing significant emotional support, likely sharing life milestones.">
                 <div class="layer-text"><span class="layer-number">15</span><span class="layer-label">Sympathy Group</span></div>
             </div>
-            <div class="pyramid-layer layer-6" data-tooltip="Your closest confidants; the key emotional and practical inner circle.">
+            <div class="pyramid-layer layer-6" data-scale="1.14" data-tooltip="Your closest confidants; the key emotional and practical inner circle.">
                 <div class="layer-text"><span class="layer-number">5</span><span class="layer-label">Support Clique</span></div>
             </div>
 
             <div id="global-tooltip">
-                <div id="tooltip-content"></div>
+                <div id="tooltip-content">
+                    <div id="buffer-a" class="tooltip-buffer active-buffer"></div>
+                    <div id="buffer-b" class="tooltip-buffer inactive-buffer"></div>
+                </div>
             </div>
         </div>
 
@@ -193,72 +159,61 @@
             const layers = document.querySelectorAll('.pyramid-layer');
             const tooltip = document.getElementById('global-tooltip');
             const content = document.getElementById('tooltip-content');
+            const bufferA = document.getElementById('buffer-a');
+            const bufferB = document.getElementById('buffer-b');
             
+            let isA_Active = true;
             let heightResetTimeout;
+
+            const hideTooltip = () => {
+                tooltip.classList.remove('is-visible');
+                content.removeAttribute('data-current-text'); 
+            };
 
             layers.forEach(layer => {
                 layer.addEventListener('mouseenter', function() {
-                    // Glide tooltip to the top of the layer
-                    const targetTop = this.offsetTop;
-                    tooltip.style.top = targetTop + 'px'; 
+                    tooltip.classList.add('is-visible');
+
+                    // Math calculation: Because the layer scales from the center, the top edge actually shifts up.
+                    // This subtracts the expanded height difference so the arrow perfectly touches the scaled bounding box.
+                    const scaleFactor = parseFloat(this.getAttribute('data-scale')) || 1;
+                    const topDisplacement = (this.offsetHeight * (scaleFactor - 1)) / 2;
+                    const targetTop = this.offsetTop - topDisplacement;
+                    
+                    tooltip.style.transform = `translate(-50%, calc(${targetTop}px - 100% - 8px))`; 
 
                     const newText = this.getAttribute('data-tooltip');
-                    
-                    // Stop if we are already showing this exact text
                     if (content.getAttribute('data-current-text') === newText) return;
                     content.setAttribute('data-current-text', newText);
 
-                    // If tooltip is empty (first hover), inject instantly without crossfading
-                    if (content.children.length === 0) {
-                        const initDiv = document.createElement('div');
-                        initDiv.textContent = newText;
-                        content.appendChild(initDiv);
+                    const activeBuffer = isA_Active ? bufferA : bufferB;
+                    const nextBuffer = isA_Active ? bufferB : bufferA;
+
+                    if (!activeBuffer.textContent) {
+                        activeBuffer.textContent = newText;
                         return;
                     }
-
-                    // --- 1. Lock the current height BEFORE altering DOM ---
-                    content.style.transition = 'none';
+                    
                     const oldHeight = content.offsetHeight;
+                    content.style.transition = 'none';
                     content.style.height = oldHeight + 'px';
 
-                    // --- 2. Convert old text to absolute and start 200ms fade out ---
-                    Array.from(content.children).forEach(child => {
-                        if (child.style.position !== 'absolute') {
-                            child.style.position = 'absolute';
-                            child.style.top = '0';
-                            child.style.left = '0';
-                            child.style.transition = 'opacity 0.2s ease-in-out';
-                            void child.offsetWidth; // Force reflow
-                            child.style.opacity = '0';
-                            
-                            // Remove from DOM after fade completes
-                            setTimeout(() => {
-                                if (child.parentNode === content) content.removeChild(child);
-                            }, 200);
-                        }
-                    });
+                    nextBuffer.textContent = newText;
 
-                    // --- 3. Inject new text invisibly ---
-                    const newDiv = document.createElement('div');
-                    newDiv.textContent = newText;
-                    newDiv.style.opacity = '0';
-                    newDiv.style.transition = 'opacity 0.2s ease-in-out';
-                    content.appendChild(newDiv);
+                    activeBuffer.classList.replace('active-buffer', 'inactive-buffer');
+                    nextBuffer.classList.replace('inactive-buffer', 'active-buffer');
 
-                    // --- 4. Measure what the new height WILL be ---
                     content.style.height = 'auto';
                     const newHeight = content.offsetHeight;
 
-                    // --- 5. Instantly reset to old height to prep the animation ---
                     content.style.height = oldHeight + 'px';
-                    void content.offsetHeight; // Force browser reflow to acknowledge the start point!
+                    void content.offsetHeight; 
 
-                    // --- 6. Trigger 200ms height animation and 200ms fade-in SIMULTANEOUSLY ---
                     content.style.transition = 'height 0.2s ease-in-out';
                     content.style.height = newHeight + 'px';
-                    newDiv.style.opacity = '1';
 
-                    // --- 7. Reset height to auto after animation finishes ---
+                    isA_Active = !isA_Active;
+
                     clearTimeout(heightResetTimeout);
                     heightResetTimeout = setTimeout(() => {
                         content.style.height = 'auto';
@@ -266,16 +221,11 @@
                 });
             });
 
-            // Clean up the tooltip text invisibly when your mouse leaves the entire pyramid
-            const pyramidContainer = document.getElementById('pyramid-container');
-            pyramidContainer.addEventListener('mouseleave', () => {
-                setTimeout(() => {
-                    if (!pyramidContainer.matches(':hover')) {
-                        content.innerHTML = '';
-                        content.removeAttribute('data-current-text');
-                        content.style.height = 'auto';
-                    }
-                }, 200); 
+            document.addEventListener('pointerdown', (e) => {
+                if (!e.target.closest('.pyramid-layer')) { hideTooltip(); }
+            });
+            document.addEventListener('pointermove', (e) => {
+                if (!e.target.closest('.pyramid-layer')) { hideTooltip(); }
             });
         });
     </script>
